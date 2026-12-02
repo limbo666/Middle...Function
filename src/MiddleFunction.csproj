@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>no_middle.ico</ApplicationIcon>
+    <AssemblyName>Middle... Function</AssemblyName>
+    <RootNamespace>MiddleClickBlocker</RootNamespace>
+    <Authors>Nikos Georgousis</Authors>
+    <Company>Hand Water Pump</Company>
+    <Product>Middle... Function</Product>
+    <Description>Intercepts and disables middle mouse button clicks globally from the system tray.</Description>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="no_middle.ico" />
+    <EmbeddedResource Include="no_middle.png" />
+  </ItemGroup>
+
+  <UsingTask TaskName="BumpPatchVersionTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <VersionFile ParameterType="System.String" Required="true" />
+      <NewVersion ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var raw = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "1.0.0";
+        Version parsed;
+        if (!Version.TryParse(raw, out parsed))
+            parsed = new Version(1, 0, 0);
+        var bumped = new Version(parsed.Major, parsed.Minor, Math.Max(0, parsed.Build) + 1);
+        NewVersion = bumped.ToString(3);
+        File.WriteAllText(VersionFile, NewVersion + Environment.NewLine);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="BumpVersionOnBuild" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo">
+    <BumpPatchVersionTask VersionFile="$(MSBuildProjectDirectory)\version.txt">
+      <Output TaskParameter="NewVersion" PropertyName="BumpedVersion" />
+    </BumpPatchVersionTask>
+    <PropertyGroup>
+      <Version>$(BumpedVersion)</Version>
+      <PackageVersion>$(BumpedVersion)</PackageVersion>
+      <AssemblyVersion>$(BumpedVersion).0</AssemblyVersion>
+      <FileVersion>$(BumpedVersion).0</FileVersion>
+      <InformationalVersion>$(BumpedVersion)</InformationalVersion>
+    </PropertyGroup>
+    <Message Importance="High" Text="Building Middle... Function v$(BumpedVersion)" />
+  </Target>
+
+</Project>
